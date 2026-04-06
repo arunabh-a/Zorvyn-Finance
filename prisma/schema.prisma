@@ -1,0 +1,53 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id                     String            @id @default(uuid())
+  email                  String            @unique
+  hashedPassword         String
+  name                   String?
+  bio                    String?
+  emailVerified          Boolean           @default(false)
+  emailVerificationToken String?
+  role                   String            @default("VIEWER") // VIEWER, ANALYST, ADMIN
+  status                 String            @default("ACTIVE") // ACTIVE, INACTIVE
+  createdAt              DateTime          @default(now())
+  updatedAt              DateTime          @updatedAt
+  lastLoginAt            DateTime?
+
+  // User references
+  records                FinancialRecord[] @relation("UserRecords")
+  refreshTokens          RefreshToken[]    @relation("UserRefreshTokens")
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation("UserRefreshTokens", fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  revoked   Boolean  @default(false)
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model FinancialRecord {
+  id        String   @id @default(uuid())
+  amount    Float
+  type      String // INCOME, EXPENSE
+  category  String
+  date      DateTime
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  userId    String
+  user      User     @relation("UserRecords", fields: [userId], references: [id], onDelete: Cascade)
+}
